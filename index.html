@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Idiom Crush Saga</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-light: #1e293b;
+            --bg-lighter: #334155;
+            --bg-dark: #020617;
+            --text-light: #cbd5e1;
+            --text-lighter: #94a3b8;
+            --text-dark: #1e293b;
+            --cyan-light: #67e8f9;
+            --cyan-main: #0891b2;
+            --cyan-dark: #0e7490;
+            --yellow-main: #facc15;
+            --green-main: #22c55e;
+            --red-main: #ef4444;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 64rem;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+        
+        header h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--cyan-light);
+            letter-spacing: 0.05em;
+        }
+
+        @media (min-width: 768px) {
+            header h1 {
+                font-size: 3rem;
+            }
+        }
+
+        header p {
+            color: var(--text-lighter);
+            margin-top: 0.5rem;
+        }
+        
+        .header-actions {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .score-display {
+            background-color: rgba(30, 41, 59, 0.5);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+            text-align: center;
+            position: relative;
+            min-width: 150px;
+        }
+
+        .score-display .score-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--cyan-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .score-display .score-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--yellow-main);
+        }
+        
+        .score-display .pending-score {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--cyan-light);
+            animation: pulse-fade 2s infinite ease-in-out;
+            margin-left: 0.5rem;
+        }
+
+        .score-display .highscore-label {
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-lighter);
+            text-transform: uppercase;
+        }
+
+        .score-popup {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            font-size: 1.5rem;
+            font-weight: 700;
+            animation: score-popup 1.5s ease-out forwards;
+            pointer-events: none;
+        }
+        
+        .idiom-list {
+            background-color: rgba(30, 41, 59, 0.5);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .idiom-list h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            text-align: center;
+            color: var(--cyan-light);
+            margin-bottom: 0.75rem;
+        }
+
+        .idiom-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem 1rem;
+            text-align: center;
+        }
+
+        @media (min-width: 640px) {
+            .idiom-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (min-width: 768px) {
+            .idiom-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        }
+
+        .idiom-grid span {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            transition: all 0.3s ease;
+            font-size: 1.125rem;
+            color: var(--text-light);
+        }
+
+        .idiom-grid span.found {
+            color: var(--green-main);
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+        }
+        
+        main {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-board {
+            display: grid;
+            gap: 0.25rem;
+            padding: 0.5rem;
+            background-color: var(--bg-light);
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 32rem;
+            position: relative;
+        }
+
+        .character-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1 / 1;
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-radius: 0.375rem;
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+            user-select: none;
+            background-color: var(--bg-lighter);
+            color: var(--text-light);
+        }
+        
+        @media (min-width: 768px) {
+            .character-cell { font-size: 1.875rem; }
+        }
+
+        .character-cell:not(.found):hover {
+            background-color: #475569;
+        }
+
+        .character-cell.found {
+            background-color: var(--green-main);
+            color: white;
+            cursor: not-allowed;
+            animation: found-pulse 0.8s ease-in-out;
+        }
+
+        .character-cell.selected {
+            background-color: var(--yellow-main);
+            color: var(--text-dark);
+            outline: 4px solid #fde047;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            transform: scale(1.1);
+        }
+
+        .character-cell.swapping {
+            z-index: 10;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .btn-new-game {
+            margin-top: 1.5rem;
+            padding: 0.5rem 1.5rem;
+            background-color: #4f46e5;
+        }
+        .btn-new-game:hover {
+            background-color: #4338ca;
+        }
+
+        .btn-leaderboard {
+            padding: 0.5rem 1rem;
+            background-color: var(--cyan-dark);
+        }
+        .btn-leaderboard:hover {
+            background-color: #155e75;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            animation: fade-in 0.3s ease-out forwards;
+        }
+
+        .modal-content {
+            background: var(--bg-light);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            border: 1px solid var(--cyan-main);
+            width: 100%;
+            max-width: 90vw;
+            animation: scale-up 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+            position: relative;
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.75rem;
+            font-size: 1.75rem;
+            color: var(--text-lighter);
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+        .modal-close-btn:hover {
+            color: white;
+        }
+        
+        /* Idiom Showcase Modal */
+        .idiom-showcase {
+            max-width: 48rem;
+            text-align: center;
+            background-image: linear-gradient(to bottom right, var(--bg-light), var(--bg-main));
+        }
+
+        .idiom-showcase .char-display {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .idiom-showcase .char-display { gap: 1.5rem; }
+        }
+
+        .idiom-showcase .char-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            animation: char-fly-in 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .idiom-showcase .char {
+            font-size: 4rem;
+            font-weight: 900;
+            font-family: 'KaiTi', 'STKaiti', serif;
+        }
+         @media (min-width: 768px) {
+            .idiom-showcase .char { font-size: 6rem; }
+        }
+
+        .idiom-showcase .pinyin {
+            font-size: 1.25rem;
+            color: var(--cyan-light);
+            margin-top: 0.5rem;
+            letter-spacing: 0.05em;
+        }
+        @media (min-width: 768px) {
+            .idiom-showcase .pinyin { font-size: 1.5rem; }
+        }
+        
+        .idiom-showcase .quiz-prompt, .idiom-showcase .options-grid {
+             opacity: 0;
+             animation: meaning-fade-in 1.2s ease-out forwards;
+             animation-delay: 400ms;
+        }
+
+        .idiom-showcase .quiz-prompt {
+            font-size: 1.25rem;
+            color: var(--text-light);
+            margin: 1.5rem 0;
+        }
+
+        .idiom-showcase .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+         @media (min-width: 768px) {
+            .idiom-showcase .options-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .idiom-showcase .option-btn {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-size: 1.125rem;
+            text-align: left;
+            background-color: var(--bg-lighter);
+        }
+         .idiom-showcase .option-btn:not(:disabled):hover {
+            background-color: #475569;
+        }
+        
+        .idiom-showcase .option-btn.correct { background-color: var(--green-main); outline: 2px solid #4ade80; }
+        .idiom-showcase .option-btn.incorrect { background-color: var(--red-main); outline: 2px solid #f87171; }
+        .idiom-showcase .option-btn.disabled { background-color: var(--bg-light); opacity: 0.6; }
+        .idiom-showcase .option-btn:disabled { cursor: not-allowed; transform: none; }
+        
+        /* Game Won & Leaderboard Modals */
+        .game-won-modal, .leaderboard-modal {
+            max-width: 32rem;
+            text-align: center;
+        }
+        .game-won-modal h2, .leaderboard-modal h2 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--green-main);
+            margin-bottom: 1rem;
+        }
+        .leaderboard-modal h2 { color: var(--cyan-light); }
+        
+        .game-won-modal .final-score {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--yellow-main);
+            margin: 0.5rem 0 1.5rem;
+        }
+
+        .leaderboard-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .leaderboard-form input {
+            padding: 0.5rem 1rem;
+            width: 100%;
+            max-width: 20rem;
+            background-color: var(--bg-lighter);
+            color: white;
+            border-radius: 0.5rem;
+            border: 2px solid #475569;
+            transition: border-color 0.3s ease;
+        }
+        .leaderboard-form input:focus {
+            outline: none;
+            border-color: var(--cyan-main);
+        }
+        
+        .leaderboard-form .btn, .game-won-modal .btn-group .btn {
+            width: 100%;
+            max-width: 20rem;
+            padding: 0.75rem 2rem;
+        }
+
+        .btn-submit { background-color: #ca8a04; }
+        .btn-submit:hover { background-color: #a16207; }
+        .btn-submit:disabled { background-color: #475569; cursor: not-allowed; transform: none; }
+        
+        .game-won-modal .btn-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+
+        .btn-play-again { background-color: var(--green-main); }
+        .btn-play-again:hover { background-color: #16a34a; }
+
+        .leaderboard-list {
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+            space-y: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .leaderboard-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            background-color: rgba(51, 65, 85, 0.5);
+        }
+        .leaderboard-entry.top3 { background-color: rgba(14, 116, 144, 0.5); }
+        .leaderboard-entry .rank { font-size: 1.25rem; font-weight: 700; width: 2.5rem; text-align: center; }
+        .leaderboard-entry .name { font-size: 1.125rem; font-weight: 600; color: var(--text-light); }
+        .leaderboard-entry .score { font-size: 1.25rem; font-weight: 700; color: var(--yellow-main); }
+
+
+        /* Animations */
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes scale-up {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        @keyframes found-pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 10px 10px rgba(34, 197, 94, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        @keyframes score-popup {
+            0% { transform: translate(-50%, 0); opacity: 1; }
+            100% { transform: translate(-50%, -80px); opacity: 0; }
+        }
+        @keyframes pulse-fade {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+        @keyframes char-fly-in {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes meaning-fade-in {
+            0%, 50% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <div id="modal-container"></div>
+
+    <script>
+        const IDIOMS = [
+            { text: '心花怒放', pinyin: 'xīn huā nù fàng', meaning: 'To burst with joy' },
+            { text: '津津有味', pinyin: 'jīn jīn yǒu wèi', meaning: 'To do something with great pleasure or interest' },
+            { text: '迫不及待', pinyin: 'pò bù jí dài', meaning: 'Cannot wait to do something' },
+            { text: '专心致志', pinyin: 'zhuān xīn zhì zhì', meaning: 'To be completely focused' },
+            { text: '不约而同', pinyin: 'bù yuē ér tóng', meaning: 'To do or say the same thing without planning' },
+            { text: '浑然不知', pinyin: 'hún rán bù zhī', meaning: 'To be completely unaware' },
+            { text: '心急如焚', pinyin: 'xīn jí rú fén', meaning: 'To be burning with anxiety' },
+            { text: '定睛一看', pinyin: 'dìng jīng yī kàn', meaning: 'To fix eyes on something and look' },
+            { text: '风驰电掣', pinyin: 'fēng chí diàn chè', meaning: 'To move at lightning speed' },
+            { text: '大惊失色', pinyin: 'dà jīng shī sè', meaning: 'To turn pale with shock' },
+        ];
+        const BOARD_SIZE = 7;
+        const FILLER_CHARS = ['的', '是', '我', '你', '他', '她', '它', '们', '了', '吧', '啊', '哦', '嗯', '好', '坏', '吗', '呢', '呀', '吧', '呗', '在', '有', '没', '个', '人', '天', '地', '上', '下', '左', '右'];
+        const BASE_POINTS_PER_IDIOM = 100;
+        const COMBO_BONUS_PER_LEVEL = 50;
+        const COMBO_RESET_SECONDS = 15;
+        const MAX_TIME_BONUS = 50;
+        const TIME_BONUS_DECAY_PER_SECOND = 2;
+        const CORRECT_ANSWER_BONUS = 25;
+        const INCORRECT_ANSWER_PENALTY = 50;
+        const LEADERBOARD_STORAGE_KEY = 'idiomCrushLeaderboard';
+        const LEADERBOARD_MAX_ENTRIES = 10;
+        
+        const safeLocalStorage = {
+            getItem: (key) => {
+                try { return window.localStorage.getItem(key); } 
+                catch (e) { console.warn(`Failed to read localStorage: ${e}`); return null; }
+            },
+            setItem: (key, value) => {
+                try { window.localStorage.setItem(key, value); }
+                catch (e) { console.warn(`Failed to write localStorage: ${e}`); }
+            }
+        };
+
+        const state = {
+            board: [],
+            selectedCell: null,
+            foundIdioms: [],
+            quizIdiom: null,
+            isChecking: false,
+            swappingCells: null,
+            score: 0,
+            pendingScore: 0,
+            highScore: 0,
+            leaderboard: [],
+            playerName: '',
+            scoreSubmitted: false,
+            combo: 0,
+            lastActionTime: Date.now(),
+        };
+
+        const rootEl = document.getElementById('root');
+        const modalEl = document.getElementById('modal-container');
+
+        function shuffleArray(array) {
+            const newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        }
+
+        function render() {
+            rootEl.innerHTML = `
+                <div class="container">
+                    <header>
+                        <div>
+                             <h1 class="text-4xl md:text-5xl font-bold text-cyan-400 tracking-wider">
+                                Idiom Crush Saga
+                            </h1>
+                            <p class="text-slate-400 mt-2">Swap characters to form the idioms!</p>
+                        </div>
+                        <div class="header-actions">
+                            ${renderScoreDisplay()}
+                            <button onclick="showLeaderboard()" class="btn btn-leaderboard" aria-label="Show leaderboard">🏆</button>
+                        </div>
+                    </header>
+                    ${renderIdiomList()}
+                    <main>
+                        ${renderGameBoard()}
+                        <button onclick="initializeBoard()" class="btn btn-new-game">New Game</button>
+                    </main>
+                </div>
+            `;
+            
+            const isGameWon = state.foundIdioms.length === IDIOMS.length;
+            
+            modalEl.innerHTML = '';
+            if (state.quizIdiom) {
+                modalEl.innerHTML = renderIdiomShowcase();
+            } else if (isGameWon) {
+                 modalEl.innerHTML = renderGameWonModal();
+            } else if (state.isLeaderboardVisible) {
+                modalEl.innerHTML = renderLeaderboard();
+            }
+        }
+
+        function renderScoreDisplay() {
+            return `
+                <div class="score-display">
+                    <div id="score-change-container"></div>
+                    <div>
+                        <span class="score-label">Score</span>
+                        <div style="display: flex; justify-content: center; align-items: baseline; gap: 0.5rem;">
+                             <span class="score-value">${state.score}</span>
+                             ${state.pendingScore > 0 ? `<span class="pending-score">+${state.pendingScore}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="highscore-label">High Score: ${state.highScore}</div>
+                </div>
+            `;
+        }
+        
+        function renderIdiomList() {
+            return `
+                <div class="idiom-list">
+                    <h2>Idioms to Find</h2>
+                    <div class="idiom-grid">
+                        ${IDIOMS.map(idiom => `
+                            <span class="${state.foundIdioms.includes(idiom.text) ? 'found' : ''}">
+                                ${idiom.text}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderGameBoard() {
+            return `
+                <div class="game-board" style="grid-template-columns: repeat(${BOARD_SIZE}, 1fr);">
+                    ${state.board.map((row, y) => row.map((cell, x) => {
+                        const isSelected = state.selectedCell?.y === y && state.selectedCell?.x === x;
+                        const [isSwapping, style] = getSwapStyle(x, y);
+
+                        return `
+                            <div 
+                                class="character-cell 
+                                    ${cell.isFound ? 'found' : ''} 
+                                    ${isSelected ? 'selected' : ''}
+                                    ${isSwapping ? 'swapping' : ''}"
+                                onclick="handleCellClick(${y}, ${x})"
+                                style="${style}"
+                            >
+                                ${cell.char}
+                            </div>
+                        `;
+                    }).join('')).join('')}
+                </div>
+            `;
+        }
+        
+        function getSwapStyle(x, y) {
+             if (!state.swappingCells) return [false, ''];
+             
+             const [from, to] = state.swappingCells;
+             let style = '';
+             let transformParts = [];
+             let isSwapping = false;
+
+             if (x === from.x && y === from.y) {
+                 isSwapping = true;
+                 const dx = to.x - from.x;
+                 const dy = to.y - from.y;
+                 transformParts.push(`translate(calc(${dx} * (100% + 0.25rem)), calc(${dy} * (100% + 0.25rem)))`);
+                 transformParts.push('scale(1.1)');
+             } else if (x === to.x && y === to.y) {
+                 isSwapping = true;
+                 const dx = from.x - to.x;
+                 const dy = from.y - to.y;
+                 transformParts.push(`translate(calc(${dx} * (100% + 0.25rem)), calc(${dy} * (100% + 0.25rem)))`);
+             }
+             if (transformParts.length > 0) {
+                 style = `transform: ${transformParts.join(' ')};`;
+             }
+             return [isSwapping, style];
+        }
+        
+        function renderIdiomShowcase() {
+            const idiom = state.quizIdiom;
+            if (!idiom) return '';
+
+            const otherMeanings = shuffleArray(IDIOMS.map(i => i.meaning).filter(m => m !== idiom.meaning));
+            const options = shuffleArray([...otherMeanings.slice(0, 3), idiom.meaning]);
+
+            return `
+                <div class="modal-overlay">
+                    <div class="modal-content idiom-showcase">
+                        <div class="char-display">
+                            ${idiom.text.split('').map((char, index) => `
+                                <div class="char-container" style="animation-delay: ${index * 100}ms;">
+                                    <span class="char">${char}</span>
+                                    <span class="pinyin">${idiom.pinyin.split(' ')[index]}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <p class="quiz-prompt">What does this idiom mean?</p>
+                        <div class="options-grid">
+                            ${options.map(option => `
+                                <button class="btn option-btn" onclick='handleQuizAnswer(this, "${option === idiom.meaning}")'>
+                                    ${option}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderGameWonModal() {
+            return `
+                <div class="modal-overlay">
+                    <div class="modal-content game-won-modal">
+                        <h2>Congratulations!</h2>
+                        <p>You've found all the idioms!</p>
+                        <p class="final-score">Final Score: ${state.score}</p>
+
+                        ${!state.scoreSubmitted ? `
+                            <form class="leaderboard-form" onsubmit="handleScoreSubmit(event)">
+                                <input
+                                    type="text"
+                                    id="playerNameInput"
+                                    value="${state.playerName}"
+                                    oninput="state.playerName = this.value; document.getElementById('submitBtn').disabled = !this.value.trim()"
+                                    placeholder="Enter your name"
+                                    maxLength="15"
+                                />
+                                <button type="submit" id="submitBtn" class="btn btn-submit" ${!state.playerName.trim() ? 'disabled' : ''}>
+                                    Submit to Leaderboard
+                                </button>
+                            </form>
+                        ` : `<p style="color: var(--green-main); font-weight: 600;">Your score has been submitted!</p>`}
+                        
+                        <div class="btn-group">
+                            <button onclick="initializeBoard()" class="btn btn-play-again">Play Again</button>
+                            <button onclick="showLeaderboard()" class="btn btn-leaderboard">View Leaderboard</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderLeaderboard() {
+            const getTrophy = (rank) => {
+                if (rank === 0) return '🥇'; if (rank === 1) return '🥈'; if (rank === 2) return '🥉';
+                return `${rank + 1}.`;
+            };
+            return `
+                <div class="modal-overlay" onclick="closeModal()">
+                    <div class="modal-content leaderboard-modal" onclick="event.stopPropagation()">
+                         <button onclick="closeModal()" class="modal-close-btn">&times;</button>
+                         <h2>Leaderboard</h2>
+                         <div class="leaderboard-list">
+                            ${state.leaderboard.length > 0 ? state.leaderboard.map((entry, index) => `
+                                <div class="leaderboard-entry ${index < 3 ? 'top3' : ''}">
+                                    <div style="display: flex; align-items: center; gap: 1rem;">
+                                        <span class="rank">${getTrophy(index)}</span>
+                                        <span class="name">${entry.name}</span>
+                                    </div>
+                                    <span class="score">${entry.score}</span>
+                                </div>
+                            `).join('') : `<p style="padding: 2rem 0;">No scores yet. Be the first!</p>`}
+                         </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initializeBoard() {
+            const idiomChars = IDIOMS.flatMap(idiom => idiom.text.split(''));
+            const allChars = [...idiomChars];
+            const neededFillers = BOARD_SIZE * BOARD_SIZE - allChars.length;
+            for (let i = 0; i < neededFillers; i++) {
+                allChars.push(FILLER_CHARS[i % FILLER_CHARS.length]);
+            }
+            const shuffledChars = shuffleArray(allChars);
+
+            state.board = [];
+            for (let y = 0; y < BOARD_SIZE; y++) {
+                const row = [];
+                for (let x = 0; x < BOARD_SIZE; x++) {
+                    row.push({ id: crypto.randomUUID(), char: shuffledChars[y * BOARD_SIZE + x], isFound: false });
+                }
+                state.board.push(row);
+            }
+            
+            Object.assign(state, {
+                selectedCell: null, foundIdioms: [], quizIdiom: null, isChecking: false,
+                swappingCells: null, score: 0, pendingScore: 0, playerName: '',
+                scoreSubmitted: false, combo: 0, lastActionTime: Date.now(),
+            });
+            
+            closeModal(); // Ensure all modals are closed on new game
+            render();
+        }
+
+        function handleCellClick(y, x) {
+            if (state.board[y][x].isFound || state.swappingCells || state.quizIdiom) return;
+
+            if (state.selectedCell) {
+                if (state.selectedCell.y === y && state.selectedCell.x === x) {
+                    state.selectedCell = null;
+                    render();
+                    return;
+                }
+                
+                state.swappingCells = [state.selectedCell, { y, x }];
+                render();
+                
+                setTimeout(() => {
+                    const temp = state.board[y][x];
+                    state.board[y][x] = state.board[state.selectedCell.y][state.selectedCell.x];
+                    state.board[state.selectedCell.y][state.selectedCell.x] = temp;
+                    state.selectedCell = null;
+                    state.swappingCells = null;
+                    checkForMatches();
+                    render();
+                }, 300);
+
+            } else {
+                state.selectedCell = { y, x };
+                render();
+            }
+        }
+        
+        function checkForMatches() {
+            if (state.isChecking || state.quizIdiom) return;
+            state.isChecking = true;
+
+            const newFound = [];
+            for (const idiom of IDIOMS) {
+                if (state.foundIdioms.includes(idiom.text)) continue;
+                // Check rows
+                for (let y = 0; y < BOARD_SIZE; y++) {
+                    if (state.board[y].map(c => c.char).join('').includes(idiom.text)) {
+                        const x = state.board[y].map(c => c.char).join('').indexOf(idiom.text);
+                        newFound.push({ idiom, cells: Array.from({length: 4}, (_, i) => ({y, x: x + i})) });
+                    }
+                }
+                // Check columns
+                for (let x = 0; x < BOARD_SIZE; x++) {
+                    if (state.board.map(r => r[x].char).join('').includes(idiom.text)) {
+                        const y = state.board.map(r => r[x].char).join('').indexOf(idiom.text);
+                        newFound.push({ idiom, cells: Array.from({length: 4}, (_, i) => ({y: y + i, x})) });
+                    }
+                }
+            }
+
+            if (newFound.length > 0) {
+                const { idiom, cells } = newFound[0];
+                
+                const now = Date.now();
+                const timeDiff = (now - state.lastActionTime) / 1000;
+                state.combo = timeDiff < COMBO_RESET_SECONDS ? state.combo + 1 : 1;
+                const comboBonus = (state.combo - 1) * COMBO_BONUS_PER_LEVEL;
+                const timeBonus = Math.max(0, Math.floor(MAX_TIME_BONUS - timeDiff * TIME_BONUS_DECAY_PER_SECOND));
+                state.pendingScore = BASE_POINTS_PER_IDIOM + comboBonus + timeBonus;
+                
+                state.lastActionTime = now;
+                state.foundIdioms.push(idiom.text);
+                cells.forEach(({y, x}) => state.board[y][x].isFound = true);
+                state.quizIdiom = idiom;
+            }
+            state.isChecking = false;
+        }
+
+        function handleQuizAnswer(buttonEl, isCorrectStr) {
+            const isCorrect = isCorrectStr === 'true';
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.disabled = true;
+                const isCorrectOption = btn.onclick.toString().includes('true');
+                if (isCorrectOption) btn.classList.add('correct');
+                else if (btn === buttonEl && !isCorrect) btn.classList.add('incorrect');
+                else btn.classList.add('disabled');
+            });
+            
+            setTimeout(() => handleQuizClose(isCorrect), 2000);
+        }
+
+        function handleQuizClose(isCorrect) {
+            const scoreChange = isCorrect ? state.pendingScore + CORRECT_ANSWER_BONUS : -INCORRECT_ANSWER_PENALTY;
+            const newScore = Math.max(0, state.score + scoreChange);
+            if (newScore > state.highScore) {
+                state.highScore = newScore;
+                safeLocalStorage.setItem('idiomCrushHighScore', JSON.stringify(state.highScore));
+            }
+            state.score = newScore;
+            state.pendingScore = 0;
+            state.quizIdiom = null;
+            
+            const scoreContainer = document.getElementById('score-change-container');
+            if (scoreContainer) {
+                const popup = document.createElement('div');
+                popup.className = 'score-popup';
+                popup.textContent = scoreChange > 0 ? `+${scoreChange}` : scoreChange;
+                popup.style.color = scoreChange > 0 ? 'var(--green-main)' : 'var(--red-main)';
+                scoreContainer.appendChild(popup);
+                setTimeout(() => popup.remove(), 1500);
+            }
+            
+            render();
+        }
+        
+        function handleScoreSubmit(event) {
+            event.preventDefault();
+            if (!state.playerName.trim() || state.scoreSubmitted) return;
+            const newEntry = { name: state.playerName.trim(), score: state.score };
+            const updatedLeaderboard = [...state.leaderboard, newEntry]
+                .sort((a, b) => b.score - a.score)
+                .slice(0, LEADERBOARD_MAX_ENTRIES);
+            
+            state.leaderboard = updatedLeaderboard;
+            safeLocalStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(updatedLeaderboard));
+            state.scoreSubmitted = true;
+            render();
+        }
+        
+        function showLeaderboard() {
+            state.isLeaderboardVisible = true;
+            render();
+        }
+
+        function closeModal() {
+            state.isLeaderboardVisible = false;
+            // The quiz modal is controlled by state.quizIdiom, so we don't need a separate flag
+            render();
+        }
+
+        function loadGameData() {
+            const savedHighScore = safeLocalStorage.getItem('idiomCrushHighScore');
+            if (savedHighScore) state.highScore = JSON.parse(savedHighScore);
+            const savedLeaderboard = safeLocalStorage.getItem(LEADERBOARD_STORAGE_KEY);
+            if (savedLeaderboard) state.leaderboard = JSON.parse(savedLeaderboard);
+        }
+
+        // Initial Load
+        loadGameData();
+        initializeBoard();
+
+    </script>
+</body>
+</html>
